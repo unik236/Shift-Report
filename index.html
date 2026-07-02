@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Shift Production Report</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1F3A48">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Shift Report">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B1E24;
+    --paper:#F6F5F1;
+    --card:#FFFFFF;
+    --line:#DFDBD0;
+    --steel:#2E5266;
+    --steel-dark:#1F3A48;
+    --amber:#C97A2B;
+    --green:#3E7A5C;
+    --red:#B3463B;
+    --muted:#74726B;
+    --display: 'Barlow Condensed', sans-serif;
+    --body: 'Inter', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+    --radius: 10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--body);
+    padding-bottom:96px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:18px 16px 0;}
+
+  /* Header / gauge */
+  header.top{
+    background:var(--steel-dark);
+    color:#F1EFE8;
+    padding:18px 16px 16px;
+    border-radius:0 0 16px 16px;
+    margin-bottom:18px;
+  }
+  .top-row{display:flex;justify-content:space-between;align-items:flex-start;}
+  h1{
+    font-family:var(--display);
+    font-weight:700;
+    font-size:26px;
+    letter-spacing:0.3px;
+    margin:0;
+    text-transform:uppercase;
+  }
+  .top-sub{font-size:12px;color:#B9C3C8;margin-top:2px;}
+  .gear{
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.18);
+    color:#F1EFE8;
+    width:36px;height:36px;border-radius:9px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;font-size:16px;flex:0 0 auto;
+  }
+  .gauge{margin-top:16px;}
+  .gauge-label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:#CBD3D6;margin-bottom:6px;}
+  .gauge-track{height:10px;border-radius:6px;background:rgba(255,255,255,0.12);overflow:hidden;display:flex;}
+  .gauge-fill-ok{background:#6FB58A;height:100%;transition:width .25s ease;}
+  .gauge-fill-rej{background:#D98A6B;height:100%;transition:width .25s ease;}
+
+  /* Sections */
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px;
+    margin-bottom:14px;
+  }
+  .section-label{
+    font-family:var(--display);
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:1.2px;
+    text-transform:uppercase;
+    color:var(--steel);
+    margin:0 0 12px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .section-label::after{content:"";flex:1;height:1px;background:var(--line);}
+
+  .field{margin-bottom:12px;}
+  .field:last-child{margin-bottom:0;}
+  label{
+    display:block;font-size:12px;font-weight:600;color:var(--muted);
+    margin-bottom:5px;text-transform:uppercase;letter-spacing:0.4px;
+  }
+  input[type=date], input[type=number], select{
+    width:100%;
+    padding:10px 11px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    font-size:15px;
+    font-family:var(--body);
+    background:#FCFBF9;
+    color:var(--ink);
+  }
+  input[type=number]{font-family:var(--mono);}
+  input:focus, select:focus{outline:2px solid var(--steel);outline-offset:1px;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+  .seg{display:flex;gap:8px;}
+  .seg button{
+    flex:1;padding:10px 0;border-radius:8px;border:1px solid var(--line);
+    background:#FCFBF9;font-family:var(--mono);font-weight:600;font-size:14px;
+    color:var(--ink);cursor:pointer;
+  }
+  .seg button.active{background:var(--steel);border-color:var(--steel);color:#fff;}
+
+  .computed{
+    display:flex;justify-content:space-between;align-items:center;
+    background:#F1EFE6;border:1px dashed var(--line);border-radius:8px;
+    padding:10px 12px;font-family:var(--mono);font-size:14px;margin-top:4px;
+  }
+  .computed .val{font-weight:600;}
+  .computed.ok .val{color:var(--green);}
+  .computed.rej .val{color:var(--red);}
+
+  /* Rejection rows */
+  .rej-row{display:grid;grid-template-columns:1fr 90px 32px;gap:8px;margin-bottom:8px;align-items:center;}
+  .rej-row select, .rej-row input{margin:0;}
+  .rm-btn{
+    width:32px;height:32px;border-radius:7px;border:1px solid var(--line);
+    background:#FCFBF9;color:var(--red);font-size:16px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .add-rej{
+    width:100%;padding:9px;border-radius:8px;border:1px dashed var(--steel);
+    background:transparent;color:var(--steel);font-weight:600;font-size:13px;
+    cursor:pointer;margin-top:2px;
+  }
+
+  /* Preview */
+  .preview{
+    white-space:pre-wrap;
+    font-family:var(--mono);
+    font-size:13px;
+    line-height:1.55;
+    background:#11151A;
+    color:#E7E5DD;
+    border-radius:8px;
+    padding:14px;
+    max-height:280px;
+    overflow-y:auto;
+  }
+
+  /* Action bar */
+  .actionbar{
+    position:fixed;bottom:0;left:0;right:0;
+    background:var(--card);border-top:1px solid var(--line);
+    padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+    display:flex;gap:10px;max-width:560px;margin:0 auto;
+  }
+  .actionbar .wrap-inner{display:flex;gap:10px;width:100%;max-width:560px;margin:0 auto;}
+  .btn{
+    flex:1;padding:13px 0;border-radius:9px;border:none;
+    font-weight:600;font-size:14px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .btn-primary{background:var(--steel);color:#fff;}
+  .btn-whatsapp{background:#3E7A5C;color:#fff;}
+  .btn-ghost{background:#F1EFE6;color:var(--ink);border:1px solid var(--line);flex:0 0 auto;width:46px;}
+
+  .toast{
+    position:fixed;bottom:88px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#fff;padding:9px 16px;border-radius:20px;
+    font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s ease;z-index:50;
+  }
+  .toast.show{opacity:1;}
+
+  /* History */
+  .hist-item{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;
+  }
+  .hist-item:last-child{border-bottom:none;}
+  .hist-meta{color:var(--muted);font-family:var(--mono);font-size:12px;}
+  .hist-actions button{
+    background:none;border:none;color:var(--steel);font-size:12px;font-weight:600;cursor:pointer;
+  }
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:10px 0;}
+
+  /* Modal (settings) */
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(20,22,26,0.55);
+    display:none;align-items:flex-end;justify-content:center;z-index:100;
+  }
+  .modal-bg.show{display:flex;}
+  .modal{
+    background:var(--card);width:100%;max-width:560px;max-height:82vh;overflow-y:auto;
+    border-radius:16px 16px 0 0;padding:18px 16px 24px;
+  }
+  .modal h2{font-family:var(--display);text-transform:uppercase;font-size:18px;margin:0 0 14px;color:var(--ink);}
+  .list-edit{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:14px;}
+  .list-edit h3{font-size:12px;text-transform:uppercase;letter-spacing:0.6px;color:var(--muted);margin:0 0 8px;}
+  .chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+  .chip{
+    background:#F1EFE6;border:1px solid var(--line);border-radius:14px;
+    padding:5px 9px;font-size:12px;display:flex;align-items:center;gap:6px;
+  }
+  .chip button{background:none;border:none;color:var(--red);cursor:pointer;font-size:13px;padding:0;}
+  .add-chip{display:flex;gap:6px;}
+  .add-chip input{flex:1;padding:7px 9px;font-size:13px;}
+  .add-chip button{padding:7px 12px;border-radius:7px;border:none;background:var(--steel);color:#fff;font-size:13px;cursor:pointer;}
+  .modal-close{
+    width:100%;padding:12px;border-radius:9px;border:1px solid var(--line);
+    background:#F1EFE6;font-weight:600;margin-top:4px;cursor:pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="top-row">
+      <div>
+        <h1>Shift Report</h1>
+        <div class="top-sub" id="topSub">Fill the shift log to generate the report</div>
+      </div>
+      <button class="gear" id="openSettings" title="Edit lists">⚙</button>
+    </div>
+    <div class="gauge">
+      <div class="gauge-label"><span id="gaugeOk">OK 0</span><span id="gaugeRej">Rej 0</span></div>
+      <div class="gauge-track"><div class="gauge-fill-ok" id="gaugeFillOk" style="width:0%"></div><div class="gauge-fill-rej" id="gaugeFillRej" style="width:0%"></div></div>
+    </div>
+  </header>
+
+  <div class="card">
+    <p class="section-label">Shift Details</p>
+    <div class="field">
+      <label>Date</label>
+      <input type="date" id="f-date">
+    </div>
+    <div class="field">
+      <label>Shift</label>
+      <div class="seg" id="shiftSeg">
+        <button data-v="A">A</button>
+        <button data-v="B">B</button>
+        <button data-v="C">C</button>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Cell No</label>
+        <select id="f-cell"></select>
+      </div>
+      <div class="field">
+        <label>Part No</label>
+        <select id="f-part"></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="section-label">Production Numbers</p>
+    <div class="row2">
+      <div class="field">
+        <label>Planned Production (Qty)</label>
+        <input type="number" id="f-planned" min="0" placeholder="0">
+      </div>
+      <div class="field">
+        <label>Actual Production (Qty)</label>
+        <input type="number" id="f-actual" min="0" placeholder="0">
+      </div>
+    </div>
+    <div class="field">
+      <div class="computed ok">
+        <span>OK Production</span>
+        <span class="val" id="okVal">0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="section-label">Rejection Breakdown</p>
+    <div id="rejRows"></div>
+    <button class="add-rej" id="addRejRow">+ Add rejection reason</button>
+    <div class="field" style="margin-top:12px;">
+      <div class="computed rej">
+        <span>Line Rejection (Qty)</span>
+        <span class="val" id="rejVal">0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="section-label">Rework Details</p>
+    <div class="field">
+      <label>Total Rework (Qty)</label>
+      <input type="number" id="f-totalRework" min="0" placeholder="0">
+    </div>
+    <div id="reworkRejRows"></div>
+    <button class="add-rej" id="addReworkRejRow">+ Add rework rejection reason</button>
+    <div class="row2" style="margin-top:12px;">
+      <div class="computed ok">
+        <span>Rework OK</span>
+        <span class="val" id="reworkOkVal">0</span>
+      </div>
+      <div class="computed rej">
+        <span>Rework Rejection</span>
+        <span class="val" id="reworkRejVal">0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="section-label">Downtime</p>
+    <div id="downtimeRows"></div>
+    <button class="add-rej" id="addDowntimeRow">+ Add downtime reason</button>
+    <div class="field" style="margin-top:12px;">
+      <label>Unknown / Other Downtime (min)</label>
+      <input type="number" id="f-unknownDowntime" min="0" placeholder="0">
+    </div>
+    <div class="field">
+      <div class="computed rej">
+        <span>Total Downtime</span>
+        <span class="val" id="downtimeTotalVal">0 min</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="section-label">Report Preview</p>
+    <div class="preview" id="preview">Fill the form above to see the report preview here.</div>
+  </div>
+
+  <div class="card">
+    <p class="section-label">Recent Reports</p>
+    <div id="history"><div class="empty">No reports saved yet</div></div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied</div>
+
+<div class="actionbar">
+  <div class="wrap-inner">
+    <button class="btn btn-ghost" id="saveBtn" title="Save report">💾</button>
+    <button class="btn btn-primary" id="copyBtn">Copy Text</button>
+    <button class="btn btn-whatsapp" id="shareBtn">Share on WhatsApp</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2>Edit Master Lists</h2>
+
+    <div class="list-edit">
+      <h3>Cell No</h3>
+      <div class="chip-row" id="chipsCell"></div>
+      <div class="add-chip"><input id="addCellInput" placeholder="e.g. CNC-04"><button data-list="cell">Add</button></div>
+    </div>
+
+    <div class="list-edit">
+      <h3>Part No</h3>
+      <div class="chip-row" id="chipsPart"></div>
+      <div class="add-chip"><input id="addPartInput" placeholder="e.g. PN-2210"><button data-list="part">Add</button></div>
+    </div>
+
+    <div class="list-edit">
+      <h3>Rejection Reasons</h3>
+      <div class="chip-row" id="chipsRej"></div>
+      <div class="add-chip"><input id="addRejInput" placeholder="e.g. Surface Defect"><button data-list="rej">Add</button></div>
+    </div>
+
+    <div class="list-edit">
+      <h3>Rework Rejection Reasons</h3>
+      <div class="chip-row" id="chipsReworkRej"></div>
+      <div class="add-chip"><input id="addReworkRejInput" placeholder="e.g. Surface Defect"><button data-list="reworkRej">Add</button></div>
+    </div>
+
+    <div class="list-edit">
+      <h3>Downtime Reasons</h3>
+      <div class="chip-row" id="chipsDowntime"></div>
+      <div class="add-chip"><input id="addDowntimeInput" placeholder="e.g. Tool Change"><button data-list="downtime">Add</button></div>
+    </div>
+
+    <button class="modal-close" id="closeSettings">Done</button>
+  </div>
+</div>
+
+<script>
+const DEFAULTS = {
+  cell: ["CNC-01","CNC-02","CNC-03","VMC-01","VMC-02"],
+  part: ["PN-1001","PN-1002","PN-1003"],
+  rej: ["Dimension NG","Surface Defect","Burr / Sharp Edge","Crack","Material Defect","Other"],
+  reworkRej: ["Dimension NG","Surface Defect","Crack","Other"],
+  downtime: ["Machine Breakdown","Tool Change / Setup","Power Failure","Material Shortage","Quality Hold","Operator Unavailable"]
+};
+
+let lists = JSON.parse(JSON.stringify(DEFAULTS));
+let rejRows = []; // {id, reason, qty}
+let reworkRejRows = []; // {id, reason, qty}
+let downtimeRows = []; // {id, reason, minutes}
+let rowSeq = 1;
+
+const $ = id => document.getElementById(id);
+
+function todayStr(){
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+
+function fmtDateDisplay(iso){
+  if(!iso) return "";
+  const [y,m,d] = iso.split("-");
+  return `${d}-${m}-${y}`;
+}
+
+async function loadLists(){
+  try{
+    const res = await window.storage.get('master-lists', false);
+    if(res && res.value){
+      lists = JSON.parse(res.value);
+      let changed = false;
+      for(const k of Object.keys(DEFAULTS)){
+        if(!Array.isArray(lists[k])){ lists[k] = [...DEFAULTS[k]]; changed = true; }
+      }
+      if(changed) await saveLists();
+    } else {
+      await window.storage.set('master-lists', JSON.stringify(lists), false);
+    }
+  }catch(e){
+    try{ await window.storage.set('master-lists', JSON.stringify(lists), false); }catch(e2){}
+  }
+  renderSelects();
+  renderChips();
+}
+
+async function saveLists(){
+  try{ await window.storage.set('master-lists', JSON.stringify(lists), false); }catch(e){}
+}
+
+function renderSelects(){
+  const cellSel = $('f-cell'), partSel = $('f-part');
+  const prevCell = cellSel.value, prevPart = partSel.value;
+  cellSel.innerHTML = lists.cell.map(c=>`<option value="${c}">${c}</option>`).join('');
+  partSel.innerHTML = lists.part.map(p=>`<option value="${p}">${p}</option>`).join('');
+  if(lists.cell.includes(prevCell)) cellSel.value = prevCell;
+  if(lists.part.includes(prevPart)) partSel.value = prevPart;
+  renderRejRows();
+  renderReworkRows();
+  renderDowntimeRows();
+}
+
+function renderChips(){
+  $('chipsCell').innerHTML = lists.cell.map((c,i)=>chipHtml(c,'cell',i)).join('');
+  $('chipsPart').innerHTML = lists.part.map((c,i)=>chipHtml(c,'part',i)).join('');
+  $('chipsRej').innerHTML = lists.rej.map((c,i)=>chipHtml(c,'rej',i)).join('');
+  $('chipsReworkRej').innerHTML = lists.reworkRej.map((c,i)=>chipHtml(c,'reworkRej',i)).join('');
+  $('chipsDowntime').innerHTML = lists.downtime.map((c,i)=>chipHtml(c,'downtime',i)).join('');
+}
+
+function chipHtml(label, listName, idx){
+  return `<span class="chip">${label}<button data-remove="${listName}" data-idx="${idx}">✕</button></span>`;
+}
+
+document.addEventListener('click', async (e)=>{
+  if(e.target.matches('[data-remove]')){
+    const list = e.target.getAttribute('data-remove');
+    const idx = parseInt(e.target.getAttribute('data-idx'),10);
+    lists[list].splice(idx,1);
+    await saveLists();
+    renderSelects(); renderChips(); updateAll();
+  }
+  if(e.target.matches('[data-list]')){
+    const list = e.target.getAttribute('data-list');
+    const inputIds = {cell:'addCellInput', part:'addPartInput', rej:'addRejInput', reworkRej:'addReworkRejInput', downtime:'addDowntimeInput'};
+    const input = $(inputIds[list]);
+    const val = input.value.trim();
+    if(val && !lists[list].includes(val)){
+      lists[list].push(val);
+      input.value = '';
+      await saveLists();
+      renderSelects(); renderChips(); updateAll();
+    }
+  }
+});
+
+// Shift segmented control
+let shiftVal = 'A';
+$('shiftSeg').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  shiftVal = btn.getAttribute('data-v');
+  [...$('shiftSeg').children].forEach(b=>b.classList.toggle('active', b===btn));
+  updateAll();
+});
+
+function renderRejRows(){
+  const container = $('rejRows');
+  container.innerHTML = rejRows.map(r=>`
+    <div class="rej-row" data-id="${r.id}">
+      <select class="rej-reason">${lists.rej.map(rs=>`<option value="${rs}" ${rs===r.reason?'selected':''}>${rs}</option>`).join('')}</select>
+      <input type="number" class="rej-qty" min="0" placeholder="Qty" value="${r.qty||''}">
+      <button class="rm-btn" data-rm="${r.id}">✕</button>
+    </div>
+  `).join('');
+
+  container.querySelectorAll('.rej-row').forEach(rowEl=>{
+    const id = parseInt(rowEl.getAttribute('data-id'),10);
+    rowEl.querySelector('.rej-reason').addEventListener('change', e=>{
+      const row = rejRows.find(r=>r.id===id); row.reason = e.target.value; updateAll();
+    });
+    rowEl.querySelector('.rej-qty').addEventListener('input', e=>{
+      const row = rejRows.find(r=>r.id===id); row.qty = parseInt(e.target.value,10) || 0; updateAll();
+    });
+  });
+  container.querySelectorAll('[data-rm]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const id = parseInt(btn.getAttribute('data-rm'),10);
+      rejRows = rejRows.filter(r=>r.id!==id);
+      renderRejRows(); updateAll();
+    });
+  });
+}
+
+$('addRejRow').addEventListener('click', ()=>{
+  rejRows.push({id: rowSeq++, reason: lists.rej[0] || '', qty: 0});
+  renderRejRows();
+  updateAll();
+});
+
+function renderReworkRows(){
+  const container = $('reworkRejRows');
+  container.innerHTML = reworkRejRows.map(r=>`
+    <div class="rej-row" data-id="${r.id}">
+      <select class="rrej-reason">${lists.reworkRej.map(rs=>`<option value="${rs}" ${rs===r.reason?'selected':''}>${rs}</option>`).join('')}</select>
+      <input type="number" class="rrej-qty" min="0" placeholder="Qty" value="${r.qty||''}">
+      <button class="rm-btn" data-rm-rework="${r.id}">✕</button>
+    </div>
+  `).join('');
+
+  container.querySelectorAll('.rej-row').forEach(rowEl=>{
+    const id = parseInt(rowEl.getAttribute('data-id'),10);
+    rowEl.querySelector('.rrej-reason').addEventListener('change', e=>{
+      const row = reworkRejRows.find(r=>r.id===id); row.reason = e.target.value; updateAll();
+    });
+    rowEl.querySelector('.rrej-qty').addEventListener('input', e=>{
+      const row = reworkRejRows.find(r=>r.id===id); row.qty = parseInt(e.target.value,10) || 0; updateAll();
+    });
+  });
+  container.querySelectorAll('[data-rm-rework]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const id = parseInt(btn.getAttribute('data-rm-rework'),10);
+      reworkRejRows = reworkRejRows.filter(r=>r.id!==id);
+      renderReworkRows(); updateAll();
+    });
+  });
+}
+
+$('addReworkRejRow').addEventListener('click', ()=>{
+  reworkRejRows.push({id: rowSeq++, reason: lists.reworkRej[0] || '', qty: 0});
+  renderReworkRows();
+  updateAll();
+});
+
+function renderDowntimeRows(){
+  const container = $('downtimeRows');
+  container.innerHTML = downtimeRows.map(r=>`
+    <div class="rej-row" data-id="${r.id}">
+      <select class="dt-reason">${lists.downtime.map(rs=>`<option value="${rs}" ${rs===r.reason?'selected':''}>${rs}</option>`).join('')}</select>
+      <input type="number" class="dt-min" min="0" placeholder="Min" value="${r.minutes||''}">
+      <button class="rm-btn" data-rm-dt="${r.id}">✕</button>
+    </div>
+  `).join('');
+
+  container.querySelectorAll('.rej-row').forEach(rowEl=>{
+    const id = parseInt(rowEl.getAttribute('data-id'),10);
+    rowEl.querySelector('.dt-reason').addEventListener('change', e=>{
+      const row = downtimeRows.find(r=>r.id===id); row.reason = e.target.value; updateAll();
+    });
+    rowEl.querySelector('.dt-min').addEventListener('input', e=>{
+      const row = downtimeRows.find(r=>r.id===id); row.minutes = parseInt(e.target.value,10) || 0; updateAll();
+    });
+  });
+  container.querySelectorAll('[data-rm-dt]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const id = parseInt(btn.getAttribute('data-rm-dt'),10);
+      downtimeRows = downtimeRows.filter(r=>r.id!==id);
+      renderDowntimeRows(); updateAll();
+    });
+  });
+}
+
+$('addDowntimeRow').addEventListener('click', ()=>{
+  downtimeRows.push({id: rowSeq++, reason: lists.downtime[0] || '', minutes: 0});
+  renderDowntimeRows();
+  updateAll();
+});
+
+function computeTotals(){
+  const planned = parseInt($('f-planned').value,10) || 0;
+  const actual = parseInt($('f-actual').value,10) || 0;
+  const lineRejection = rejRows.reduce((s,r)=> s + (r.qty||0), 0);
+  const ok = Math.max(actual - lineRejection, 0);
+
+  const totalRework = parseInt($('f-totalRework').value,10) || 0;
+  const reworkRejection = reworkRejRows.reduce((s,r)=> s + (r.qty||0), 0);
+  const reworkOk = Math.max(totalRework - reworkRejection, 0);
+
+  const knownDowntime = downtimeRows.reduce((s,r)=> s + (r.minutes||0), 0);
+  const unknownDowntime = parseInt($('f-unknownDowntime').value,10) || 0;
+  const totalDowntime = knownDowntime + unknownDowntime;
+
+  return {planned, actual, lineRejection, ok, totalRework, reworkRejection, reworkOk, unknownDowntime, totalDowntime};
+}
+
+function buildReportText(){
+  const date = $('f-date').value || todayStr();
+  const cell = $('f-cell').value || '-';
+  const part = $('f-part').value || '-';
+  const {planned, actual, lineRejection, ok, totalRework, reworkRejection, reworkOk, unknownDowntime, totalDowntime} = computeTotals();
+
+  let rejLines = rejRows.filter(r=>r.qty>0).map(r=>`• ${r.reason}: ${r.qty}`).join('\n');
+  if(!rejLines) rejLines = '• None';
+
+  let reworkRejLines = reworkRejRows.filter(r=>r.qty>0).map(r=>`• ${r.reason}: ${r.qty}`).join('\n');
+  if(!reworkRejLines) reworkRejLines = '• None';
+
+  let downtimeLines = downtimeRows.filter(r=>r.minutes>0).map(r=>`• ${r.reason}: ${r.minutes} min`).join('\n');
+  if(unknownDowntime > 0) downtimeLines += (downtimeLines ? '\n' : '') + `• Unknown / Other: ${unknownDowntime} min`;
+  if(!downtimeLines) downtimeLines = '• None';
+
+  return `*PRODUCTION REPORT*
+📅 Date: ${fmtDateDisplay(date)}
+🕐 Shift: ${shiftVal}
+🏭 Cell No: ${cell}
+🔩 Part No: ${part}
+
+*Production Summary*
+Planned Qty: ${planned}
+Actual Qty: ${actual}
+OK Qty: ${ok}
+Line Rejection: ${lineRejection}
+
+*Rejection Details*
+${rejLines}
+
+*Rework Summary*
+Total Rework: ${totalRework}
+Rework OK: ${reworkOk}
+Rework Rejection: ${reworkRejection}
+
+*Rework Rejection Details*
+${reworkRejLines}
+
+*Downtime*
+${downtimeLines}
+Total Downtime: ${totalDowntime} min`;
+}
+
+function updateAll(){
+  const {planned, actual, lineRejection, ok, totalRework, reworkRejection, reworkOk, totalDowntime} = computeTotals();
+  $('okVal').textContent = ok;
+  $('rejVal').textContent = lineRejection;
+  $('reworkOkVal').textContent = reworkOk;
+  $('reworkRejVal').textContent = reworkRejection;
+  $('downtimeTotalVal').textContent = totalDowntime + ' min';
+
+  const total = actual || 1;
+  const okPct = Math.min(100, Math.round((ok/total)*100));
+  const rejPct = Math.min(100-okPct, Math.round((lineRejection/total)*100));
+  $('gaugeFillOk').style.width = (actual? okPct:0) + '%';
+  $('gaugeFillRej').style.width = (actual? rejPct:0) + '%';
+  $('gaugeOk').textContent = 'OK ' + ok;
+  $('gaugeRej').textContent = 'Rej ' + lineRejection;
+
+  $('preview').textContent = buildReportText();
+}
+
+['f-date','f-planned','f-actual','f-totalRework','f-unknownDowntime'].forEach(id=>{
+  $(id).addEventListener('input', updateAll);
+});
+['f-cell','f-part'].forEach(id=>{
+  $(id).addEventListener('change', updateAll);
+});
+
+function showToast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1600);
+}
+
+$('copyBtn').addEventListener('click', async ()=>{
+  const text = buildReportText();
+  try{
+    await navigator.clipboard.writeText(text);
+    showToast('Report copied');
+  }catch(e){
+    showToast('Could not copy — select & copy manually');
+  }
+});
+
+$('shareBtn').addEventListener('click', ()=>{
+  const text = buildReportText();
+  const url = 'https://wa.me/?text=' + encodeURIComponent(text);
+  window.open(url, '_blank');
+});
+
+$('saveBtn').addEventListener('click', async ()=>{
+  const date = $('f-date').value || todayStr();
+  const key = `report:${date}:${shiftVal}:${$('f-cell').value}:${Date.now()}`;
+  const record = {
+    date, shift: shiftVal, cell: $('f-cell').value, part: $('f-part').value,
+    text: buildReportText(), savedAt: new Date().toISOString()
+  };
+  try{
+    await window.storage.set(key, JSON.stringify(record), false);
+    showToast('Report saved');
+    loadHistory();
+  }catch(e){
+    showToast('Could not save report');
+  }
+});
+
+async function loadHistory(){
+  const container = $('history');
+  try{
+    const listRes = await window.storage.list('report:', false);
+    if(!listRes || !listRes.keys || listRes.keys.length===0){
+      container.innerHTML = '<div class="empty">No reports saved yet</div>';
+      return;
+    }
+    const keys = listRes.keys.slice().sort().reverse().slice(0,8);
+    const items = [];
+    for(const k of keys){
+      try{
+        const r = await window.storage.get(k, false);
+        if(r && r.value) items.push({key:k, ...JSON.parse(r.value)});
+      }catch(e){}
+    }
+    if(items.length===0){
+      container.innerHTML = '<div class="empty">No reports saved yet</div>';
+      return;
+    }
+    container.innerHTML = items.map(it=>`
+      <div class="hist-item">
+        <div>
+          <div>${fmtDateDisplay(it.date)} · Shift ${it.shift} · ${it.cell}</div>
+          <div class="hist-meta">${it.part}</div>
+        </div>
+        <div class="hist-actions"><button data-copy-key="${it.key}">Copy</button></div>
+      </div>
+    `).join('');
+    container.querySelectorAll('[data-copy-key]').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const k = btn.getAttribute('data-copy-key');
+        const item = items.find(i=>i.key===k);
+        if(item){
+          try{ await navigator.clipboard.writeText(item.text); showToast('Copied'); }
+          catch(e){ showToast('Could not copy'); }
+        }
+      });
+    });
+  }catch(e){
+    container.innerHTML = '<div class="empty">No reports saved yet</div>';
+  }
+}
+
+// Settings modal
+$('openSettings').addEventListener('click', ()=>{ $('modalBg').classList.add('show'); });
+$('closeSettings').addEventListener('click', ()=>{ $('modalBg').classList.remove('show'); });
+$('modalBg').addEventListener('click', (e)=>{ if(e.target===$('modalBg')) $('modalBg').classList.remove('show'); });
+
+async function init(){
+  $('f-date').value = todayStr();
+  [...$('shiftSeg').children][0].classList.add('active');
+  await loadLists();
+  rejRows.push({id: rowSeq++, reason: lists.rej[0] || '', qty: 0});
+  reworkRejRows.push({id: rowSeq++, reason: lists.reworkRej[0] || '', qty: 0});
+  downtimeRows.push({id: rowSeq++, reason: lists.downtime[0] || '', minutes: 0});
+  renderRejRows();
+  renderReworkRows();
+  renderDowntimeRows();
+  updateAll();
+  loadHistory();
+}
+init();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+  });
+}
+
+</script>
+</body>
+</html>
